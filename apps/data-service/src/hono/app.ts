@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { attendance } from "./handlers/attendance-handlers";
 import { api as authApi } from "./handlers/auth-handlers";
+import { feed } from "./handlers/feed-handlers";
 import { grades } from "./handlers/grades-handlers";
 import health from "./handlers/health-handlers";
 import { homework } from "./handlers/homework-handlers";
@@ -21,6 +22,7 @@ App.use("*", createCorsMiddleware());
 App.route("/health", health);
 App.route("/api", authApi);
 App.route("/api/grades", grades);
+App.route("/api/feed", feed);
 App.route("/api/timetable", timetable);
 App.route("/api/calendar", calendar);
 App.route("/api/homework", homework);

@@ -27,7 +27,7 @@ Aplaus is an unofficial Librus Synergia client: a pnpm monorepo combining a REST
 | `apps/data-service/src/kv/` | typed KV access: `store.ts`, `login-throttle.ts`, `push-store.ts` |
 | `apps/data-service/scripts/` | `send-test-push.mjs` — send a test web push locally |
 | `apps/web/` | React PWA; `index.html` (boot splash), `vite.config.ts`, `wrangler.jsonc` (assets-only Worker) |
-| `apps/web/src/features/` | one dir per screen: auth, dashboard, grades, timetable, homework, attendance, messages, notifications, shell, school, notices, notes, conferences, justifications |
+| `apps/web/src/features/` | one dir per screen: auth, feed, grades, timetable, homework, attendance, messages, notifications, shell, school, notices, notes, conferences, justifications |
 | `apps/web/src/lib/` | `api.ts`, `auth.tsx`, `router.tsx` (custom pushState router), `theme.tsx`, `offline-cache.ts` (IndexedDB), `push.ts`, `credentials.ts`, `usePullToRefresh.ts` |
 | `apps/web/src/components/` | `Loader.tsx` (CRS loader + ButtonSpinner), `DetailOverlay.tsx`, `ui/` (hand-ported shadcn) |
 | `packages/librus-client/` | whole Librus protocol; flat `src/*.ts`, barrel `index.ts` |

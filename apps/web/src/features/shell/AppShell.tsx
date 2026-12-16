@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { Loader } from "@/components/Loader";
 import { OfflineBanner } from "@/components/OfflineBanner";
-import { DashboardScreen } from "@/features/dashboard/DashboardScreen";
+import { FeedScreen } from "@/features/feed/FeedScreen";
 import { GradesScreen } from "@/features/grades/GradesScreen";
 import { SubjectGradesScreen } from "@/features/grades/SubjectGradesScreen";
 import { ComposeScreen } from "@/features/messages/ComposeScreen";
@@ -65,11 +65,7 @@ export function AppShell() {
 					{/* The top bar carries only the timetable nav cluster, so it renders
 					    on /timetable alone — elsewhere it would be an empty gray strip. */}
 					{path === "/timetable" && (
-						<TopBar
-							account={account}
-							logout={logout}
-							onSwitchAccount={() => setSwitcherOpen(true)}
-						/>
+						<TopBar onSwitchAccount={() => setSwitcherOpen(true)} logout={logout} />
 					)}
 					<OfflineBanner />
 					{progress > 0 || refreshing ? (
@@ -114,7 +110,9 @@ export function AppShell() {
 							<MessageDetailRoute />
 						) : (
 							<>
-								{activeTab === "start" && <DashboardScreen />}
+								{activeTab === "start" && (
+									<FeedScreen onSwitchAccount={() => setSwitcherOpen(true)} />
+								)}
 								{activeTab === "grades" && <GradesScreen />}
 								{activeTab === "plan" && <TimetableScreen />}
 								{activeTab === "messages" && <MessagesScreen />}

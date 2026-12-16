@@ -8,7 +8,7 @@
 import type { SchoolNotice } from "@repo/librus-client";
 import { Badge } from "@/components/ui/badge";
 import { ViewLoader } from "@/components/ViewLoader";
-import { todayISO } from "@/features/dashboard/vm";
+import { todayISO } from "@/lib/date";
 import { useRoute } from "@/lib/router";
 import { useNotices } from "./queries";
 

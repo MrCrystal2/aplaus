@@ -116,6 +116,7 @@ export async function refreshAccount(
 	env: Env,
 	input: LoginRequest,
 	deviceToken: string,
+	options: { switchActive?: boolean } = {},
 	deps: LoginDeps = defaultLoginDeps,
 ): Promise<Result<AccountView>> {
 	const device = await loadDevice(env.KV, deviceToken);
@@ -157,7 +158,12 @@ export async function refreshAccount(
 		// A fresh jar un-suspends the push cron (the poller paused this account
 		// when the old jar expired).
 		await resetCronSuspension(env.KV, account.id);
-		await setDeviceActiveAccount(env.KV, deviceToken, account.id);
+		// The pointer moves only when asked: the auto-renewal renews the
+		// already-active account (a no-op switch), while the feed's force-
+		// refresh must leave whichever account is active alone.
+		if (options.switchActive !== false) {
+			await setDeviceActiveAccount(env.KV, deviceToken, account.id);
+		}
 		return { ok: true, data: toView(account) };
 	} catch (error) {
 		if (isLibrusError(error) && error.code === "WRONG_CREDENTIALS") {

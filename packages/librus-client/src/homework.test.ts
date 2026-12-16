@@ -151,6 +151,36 @@ describe("readHomeWorks", () => {
 		expect(works[0]?.createdByName).toBe("Anna Kowalska");
 		expect(works[0]?.subjectName).toBe("Matematyka");
 	});
+
+	it("reads the category name carried inline on the Category ref (no Resources entry)", async () => {
+		const deps: HttpDeps = {
+			fetch: vi.fn(async (input: string | URL | Request) => {
+				const url =
+					typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+				const path = new URL(url).pathname;
+				const body = path.endsWith("/HomeWorks")
+					? {
+							HomeWorks: [
+								{
+									Id: 901,
+									Content: "rozdział 5",
+									Date: "2026-10-14",
+									Subject: { Id: 12, Name: "Matematyka" },
+									Category: { Id: 7, Name: "Sprawdzian" },
+									CreatedBy: { Id: 55, FirstName: "Anna", LastName: "Kowalska" },
+								},
+							],
+						}
+					: { HomeWorkAssignments: [] };
+				return Response.json(body);
+			}),
+			now: () => 0,
+			randomPart: () => "",
+		} as HttpDeps;
+		const works = await readHomeWorks(CookieJar.empty(), deps);
+		expect(works[0]?.categoryName).toBe("Sprawdzian");
+		expect(works[0]?.categoryId).toBe(7);
+	});
 });
 
 describe("readHomeWorkAssignments", () => {

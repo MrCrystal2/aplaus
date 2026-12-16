@@ -1,11 +1,23 @@
 import type { CSSProperties } from "react";
 
-export function Loader({ dotColor }: { dotColor?: string }) {
+/**
+ * The CRS dot-ring loader. `size` scales the whole ring (rem, default
+ * 2.5); in-button variants pass a smaller size and a white `dotColor`.
+ */
+export function Loader({ dotColor, size = 2.5 }: { dotColor?: string; size?: number }) {
+	const box = `${size}rem`;
+	const dot = `${size * 0.17}rem`;
 	return (
 		<output
 			className="uib-dot-loader"
 			aria-label="Ładowanie"
-			style={dotColor ? ({ "--loader-dot-color": dotColor } as CSSProperties) : undefined}
+			style={
+				{
+					height: box,
+					width: box,
+					...(dotColor ? { "--loader-dot-color": dotColor } : {}),
+				} as CSSProperties
+			}
 		>
 			<div className="uib-dot" />
 			<div className="uib-dot" />
@@ -21,8 +33,6 @@ export function Loader({ dotColor }: { dotColor?: string }) {
           display: flex;
           align-items: center;
           justify-content: flex-start;
-          height: 2.5rem;
-          width: 2.5rem;
           animation: uib-smoothRotate 1.80s linear infinite;
         }
 
@@ -40,8 +50,8 @@ export function Loader({ dotColor }: { dotColor?: string }) {
 
         .uib-dot-loader .uib-dot::before {
           content: "";
-          height: 0.425rem;
-          width: 0.425rem;
+          height: ${dot};
+          width: ${dot};
           border-radius: 50%;
           background-color: var(--loader-dot-color, var(--crs-green));
         }

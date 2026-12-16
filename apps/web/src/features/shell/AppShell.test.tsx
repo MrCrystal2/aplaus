@@ -70,6 +70,7 @@ describe("AppShell account switching", () => {
 				return ACCOUNT_B;
 			}
 			if (path === "/api/grades") return { grades: [], categories: [], comments: [] };
+			if (path === "/api/feed") return { items: [], accounts: [] };
 			throw new Error(`unexpected api call: ${path}`);
 		});
 	});

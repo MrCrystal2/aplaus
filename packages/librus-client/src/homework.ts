@@ -133,7 +133,10 @@ function normalizeHomeWork(raw: unknown, resources: Record<string, unknown>): Ho
 		timeFrom: asString(w.TimeFrom),
 		timeTo: asString(w.TimeTo) ?? null,
 		categoryId: refId(w.Category),
-		categoryName: nameOf(resources, w.Category),
+		// The category ref carries its Name inline (like Subject) on real
+		// envelopes; Resources is only the fallback — without the inline read
+		// every entry showed as an unnamed "Zdarzenie".
+		categoryName: inlineNameOf(w.Category) ?? nameOf(resources, w.Category),
 		createdById: refIdWithUrlFallback(w.CreatedBy),
 		createdByName: inlinePersonNameOf(w.CreatedBy) ?? personNameOf(resources, w.CreatedBy),
 		subjectId: refId(w.Subject),

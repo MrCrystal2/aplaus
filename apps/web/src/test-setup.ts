@@ -26,3 +26,17 @@ class ResizeObserverStub {
 }
 
 vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+
+/**
+ * jsdom has no IntersectionObserver either; the feed's lazy-loading sentinel
+ * needs it on mount. The stub never fires its callback (nothing intersects),
+ * so lists render their first page — tests that exercise lazy loading
+ * override it with vi.stubGlobal and fire the callback themselves.
+ */
+class IntersectionObserverStub {
+	observe(): void {}
+	unobserve(): void {}
+	disconnect(): void {}
+}
+
+vi.stubGlobal("IntersectionObserver", IntersectionObserverStub);

@@ -4,44 +4,8 @@ import { DetailOverlay } from "@/components/DetailOverlay";
 import { Loader } from "@/components/Loader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { type GradesView, useGrades } from "@/features/grades/queries";
-import { type ExamKind, examKindOf, monthGrid, WEEKDAYS_SHORT } from "./vm";
-
-/** One exam event in a month cell: kartkówka (green) or sprawdzian (red). */
-interface ExamEvent {
-	kind: ExamKind;
-	subjectName: string | null;
-	subjectId: number | null;
-	/** Exam date, the awarded grade and the grading teacher (grades API). */
-	date: string;
-	grade: string;
-	teacher: string | null;
-	/** The grade's id — comments link to it. */
-	gradeId: number;
-}
-
-/** Grade events of the two exam categories, keyed by date. */
-function examEventsOf(data: GradesView | undefined): Map<string, ExamEvent[]> {
-	const categoryNames = new Map((data?.categories ?? []).map((c) => [c.id, c.name]));
-	const map = new Map<string, ExamEvent[]>();
-	for (const grade of data?.grades ?? []) {
-		const kind = examKindOf(categoryNames.get(grade.categoryId ?? -1) ?? null);
-		if (kind === null) continue;
-		const date = grade.dateOccurred.slice(0, 10);
-		const list = map.get(date) ?? [];
-		list.push({
-			kind,
-			subjectName: grade.subjectName,
-			subjectId: grade.subjectId,
-			date,
-			grade: grade.grade,
-			teacher: grade.addedByName,
-			gradeId: grade.id,
-		});
-		map.set(date, list);
-	}
-	return map;
-}
+import { useGrades } from "@/features/grades/queries";
+import { type ExamEvent, examEventsOf, monthGrid, WEEKDAYS_SHORT } from "./vm";
 
 /**
  * Month view (desktop, the Synergia-style one): a Monday-Friday grid of day

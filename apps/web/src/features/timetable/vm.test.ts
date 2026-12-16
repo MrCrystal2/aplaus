@@ -1,10 +1,15 @@
 /**
- * Pure timetable view-model: month grid arithmetic and stable per-subject
- * colors (the redesign's three-view support, sesja "aplaus 23,24").
+ * Pure timetable view-model: month grid arithmetic, stable per-subject
+ * colors, and the day-view calendar rows (exams + terminarz entries).
  */
+import type { Grade, HomeWork, TimetableLesson } from "@repo/librus-client";
 import { describe, expect, it } from "vitest";
+import type { GradesView } from "@/features/grades/queries";
 import {
+	examEventsOf,
 	examKindOf,
+	lessonEventsOf,
+	lessonExamsOf,
 	monthGrid,
 	monthLabel,
 	monthOf,
@@ -88,5 +93,259 @@ describe("timetable vm — subject colors", () => {
 		const { color, tint } = subjectColor("Wychowanie fizyczne");
 		expect(color).toMatch(/^oklch\(0\.72 0\.15 \d+\)$/);
 		expect(tint).toMatch(/^oklch\(0\.72 0\.15 \d+ \/ 0\.2\)$/);
+	});
+});
+
+/** Partial fixtures cast to the full shapes — the vm reads only these fields. */
+const categoryOf = (id: number, name: string) =>
+	({
+		id,
+		name,
+		short: null,
+		standard: true,
+		colorId: null,
+	}) as unknown as GradesView["categories"][number];
+const gradeOf = (
+	id: number,
+	categoryId: number | null,
+	dateOccurred: string,
+	subjectId: number | null = 1,
+	lessonId: number | null = null,
+): Grade =>
+	({
+		id,
+		grade: "5",
+		dateOccurred,
+		dateAdded: dateOccurred,
+		categoryId,
+		subjectId,
+		subjectName: "Matematyka",
+		lessonId,
+		addedByName: "Nauczyciel",
+	}) as unknown as Grade;
+const entryOf = (
+	id: number,
+	date: string,
+	categoryName: string | null,
+	timeFrom = "10:00",
+	subjectId: number | null = 1,
+	content = "praca na lekcji",
+	lessonNo: string | null = "3",
+): HomeWork =>
+	({
+		id,
+		content,
+		date,
+		addDate: "",
+		lessonNo,
+		timeFrom,
+		timeTo: null,
+		categoryId: null,
+		categoryName,
+		createdById: null,
+		createdByName: "Wychowawca",
+		subjectId,
+		subjectName: "Matematyka",
+	}) as unknown as HomeWork;
+const viewOf = (grades: Grade[]): GradesView =>
+	({
+		grades,
+		categories: [categoryOf(10, "Sprawdzian"), categoryOf(11, "Kartkówka")],
+		comments: [],
+		subjects: [],
+	}) as unknown as GradesView;
+const lessonOf = (dateFrom: string, subjectId: number | null = 1, lessonId: number | null = null) =>
+	({
+		id: "l1",
+		lessonId,
+		dateFrom: `${dateFrom}T08:00:00`,
+		subjectId,
+		subjectName: "Matematyka",
+	}) as unknown as TimetableLesson;
+/** A full period slot of the day grid, for event-pinning tests. */
+const slotOf = (
+	lessonNo: string,
+	hourFrom: string,
+	hourTo: string,
+	subjectId: number | null = 1,
+	lessonId: number | null = null,
+) =>
+	({
+		id: `l${lessonNo}`,
+		lessonId,
+		dateFrom: "2026-12-16T08:00:00",
+		lessonNo,
+		subjectId,
+		subjectName: "Matematyka",
+		hourFrom,
+		hourTo,
+	}) as unknown as TimetableLesson;
+
+describe("timetable vm — exam events keyed by date", () => {
+	it("indexes the graded exams of both categories by date", () => {
+		const map = examEventsOf(
+			viewOf([
+				gradeOf(1, 10, "2026-12-14"),
+				gradeOf(2, 11, "2026-12-14"),
+				gradeOf(3, 10, "2026-12-20"),
+			]),
+		);
+		expect(map.get("2026-12-14")).toHaveLength(2);
+		expect(map.get("2026-12-20")).toHaveLength(1);
+		expect(map.get("2026-12-14")?.[0]?.kind).toBe("test");
+		expect(map.get("2026-12-14")?.[1]?.kind).toBe("quiz");
+	});
+});
+
+describe("timetable vm — lesson events (events pinned to periods)", () => {
+	const DATE = "2026-12-16";
+
+	it("pins a schedule entry to its lesson number's slot", () => {
+		const lessons = [slotOf("1", "08:00", "08:45"), slotOf("3", "10:00", "10:45")];
+		const { byLesson, unattached } = lessonEventsOf(
+			viewOf([]),
+			[entryOf(1, DATE, "Zadanie domowe", "10:00", 1, "str. 20")],
+			lessons,
+			DATE,
+		);
+		expect(byLesson[0]).toEqual([]);
+		expect(byLesson[1]).toEqual([
+			{
+				kind: "event",
+				label: "Zadanie domowe",
+				subjectName: "Matematyka",
+				subjectId: 1,
+				time: "10:00",
+				lessonNo: "3",
+				content: "str. 20",
+				who: "Wychowawca",
+				grade: null,
+			},
+		]);
+		expect(unattached).toEqual([]);
+	});
+
+	it("attaches an entry without a lesson number by its time window", () => {
+		const lessons = [slotOf("1", "08:00", "08:45"), slotOf("3", "10:00", "10:45")];
+		const { byLesson } = lessonEventsOf(
+			viewOf([]),
+			[entryOf(1, DATE, "Kartkówka", "10:00", 1, "pytania", null)],
+			lessons,
+			DATE,
+		);
+		expect(byLesson[0]).toEqual([]);
+		expect(byLesson[1]).toHaveLength(1);
+		expect(byLesson[1]?.[0]).toMatchObject({ kind: "quiz", label: "Kartkówka" });
+	});
+
+	it("merges a graded exam into the entry pinned to the same period", () => {
+		const lessons = [slotOf("1", "08:00", "08:45")];
+		const { byLesson } = lessonEventsOf(
+			viewOf([gradeOf(1, 10, DATE)]),
+			[entryOf(2, DATE, "Sprawdzian", "08:00", 1, "rozdział 1", "1")],
+			lessons,
+			DATE,
+		);
+		expect(byLesson[0]).toHaveLength(1);
+		expect(byLesson[0]?.[0]).toMatchObject({
+			kind: "test",
+			label: "Sprawdzian",
+			grade: "5",
+			content: "rozdział 1",
+		});
+	});
+
+	it("attaches a graded exam by the grade's lessonId", () => {
+		const lessons = [slotOf("1", "08:00", "08:45", 1, 77), slotOf("2", "09:00", "09:45")];
+		const { byLesson, unattached } = lessonEventsOf(
+			viewOf([gradeOf(1, 11, DATE, 1, 77)]),
+			[],
+			lessons,
+			DATE,
+		);
+		expect(byLesson[0]).toHaveLength(1);
+		expect(byLesson[0]?.[0]).toMatchObject({ kind: "quiz", grade: "5" });
+		expect(byLesson[1]).toEqual([]);
+		expect(unattached).toEqual([]);
+	});
+
+	it("falls back to the first lesson of the same subject", () => {
+		const lessons = [slotOf("1", "08:00", "08:45", 2), slotOf("2", "09:00", "09:45", 1)];
+		const { byLesson } = lessonEventsOf(viewOf([gradeOf(1, 10, DATE, 1, null)]), [], lessons, DATE);
+		expect(byLesson[0]).toEqual([]);
+		expect(byLesson[1]).toHaveLength(1);
+		expect(byLesson[1]?.[0]?.kind).toBe("test");
+	});
+
+	it("collects events matching no lesson as unattached", () => {
+		const lessons = [slotOf("1", "08:00", "08:45")];
+		const { byLesson, unattached } = lessonEventsOf(
+			// The exam's subject (5) is not on the day's timetable at all and its
+			// lessonId links nowhere — same for the entry's lesson number.
+			viewOf([gradeOf(1, 11, DATE, 5, 999)]),
+			[entryOf(2, DATE, "Wydarzenie", "12:00", 5, "wycieczka", "9")],
+			lessons,
+			DATE,
+		);
+		expect(byLesson[0]).toEqual([]);
+		expect(unattached).toHaveLength(2);
+		expect(unattached[0]).toMatchObject({ label: "Wydarzenie" });
+		expect(unattached[1]).toMatchObject({ kind: "quiz" });
+	});
+
+	it("ignores entries and exams of other days", () => {
+		const { byLesson, unattached } = lessonEventsOf(
+			viewOf([gradeOf(1, 10, "2026-12-15")]),
+			[entryOf(2, "2026-12-17", "Sprawdzian")],
+			[slotOf("1", "08:00", "08:45")],
+			DATE,
+		);
+		expect(byLesson[0]).toEqual([]);
+		expect(unattached).toEqual([]);
+	});
+});
+
+describe("timetable vm — lesson exams (lesson sheet)", () => {
+	const DATE = "2026-12-16";
+
+	it("links a graded exam by the lesson id", () => {
+		const exams = lessonExamsOf(viewOf([gradeOf(1, 10, DATE, 1, 77)]), [], lessonOf(DATE, 1, 77));
+		expect(exams).toEqual([{ kind: "test", label: "Sprawdzian" }]);
+	});
+
+	it("falls back to same subject graded on the lesson's date", () => {
+		const exams = lessonExamsOf(
+			viewOf([gradeOf(1, 11, DATE, 1, null)]),
+			[],
+			lessonOf(DATE, 1, null),
+		);
+		expect(exams).toEqual([{ kind: "quiz", label: "Kartkówka" }]);
+	});
+
+	it("counts an exam-category schedule entry of the same subject", () => {
+		const exams = lessonExamsOf(
+			viewOf([]),
+			[entryOf(1, DATE, "Sprawdzian", "10:00")],
+			lessonOf(DATE, 1, null),
+		);
+		expect(exams).toEqual([{ kind: "test", label: "Sprawdzian" }]);
+	});
+
+	it("keeps one row per kind even when several sources agree", () => {
+		const exams = lessonExamsOf(
+			viewOf([gradeOf(1, 10, DATE, 1, null), gradeOf(2, 10, DATE, 1, 5)]),
+			[entryOf(3, DATE, "Sprawdzian", "10:00")],
+			lessonOf(DATE, 1, null),
+		);
+		expect(exams).toEqual([{ kind: "test", label: "Sprawdzian" }]);
+	});
+
+	it("returns nothing for a lesson of another subject or day", () => {
+		const exams = lessonExamsOf(
+			viewOf([gradeOf(1, 10, DATE, 2, null), gradeOf(2, 10, "2026-12-15", 1, null)]),
+			[entryOf(3, DATE, "Sprawdzian", "10:00", 2)],
+			lessonOf(DATE, 1, null),
+		);
+		expect(exams).toEqual([]);
 	});
 });

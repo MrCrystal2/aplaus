@@ -82,3 +82,49 @@ describe("POST /api/login with an existing device token", () => {
 		expect(device.activeAccountId).toBe("librus:101");
 	});
 });
+
+describe("POST /api/accounts/refresh", () => {
+	const TOKEN = "refresh-device-token";
+
+	beforeEach(() => {
+		loginToLibrusMock.mockReset();
+	});
+
+	it("moves the active account by default (the auto-renewal contract)", async () => {
+		await env.KV.delete(`device:${TOKEN}`);
+		await seedDevice(TOKEN, ["librus:101", "librus:102"], "librus:101");
+		loginToLibrusMock.mockResolvedValue(outcomeFor(ACCOUNT_B));
+
+		const res = await App.request(
+			"/api/accounts/refresh",
+			{
+				method: "POST",
+				headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+				body: JSON.stringify({ login: "bartek", password: "secret" }),
+			},
+			env,
+		);
+
+		expect(res.status, `body=${await res.clone().text()}`).toBe(200);
+		expect((await deviceRecord(TOKEN)).activeAccountId).toBe("librus:102");
+	});
+
+	it("keeps the active account when switchActive is false (the feed force-refresh)", async () => {
+		await env.KV.delete(`device:${TOKEN}`);
+		await seedDevice(TOKEN, ["librus:101", "librus:102"], "librus:101");
+		loginToLibrusMock.mockResolvedValue(outcomeFor(ACCOUNT_B));
+
+		const res = await App.request(
+			"/api/accounts/refresh",
+			{
+				method: "POST",
+				headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+				body: JSON.stringify({ login: "bartek", password: "secret", switchActive: false }),
+			},
+			env,
+		);
+
+		expect(res.status, `body=${await res.clone().text()}`).toBe(200);
+		expect((await deviceRecord(TOKEN)).activeAccountId).toBe("librus:101");
+	});
+});

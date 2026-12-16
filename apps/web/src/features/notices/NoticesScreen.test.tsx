@@ -22,13 +22,21 @@ vi.mock("@/lib/router", async (importOriginal) => {
 import { NoticeDetailScreen } from "./NoticeDetailScreen";
 import { NoticesScreen } from "./NoticesScreen";
 
+/** Date offset from today, YYYY-MM-DD — fixtures must not age into failure. */
+function dateOffset(days: number): string {
+	const date = new Date();
+	date.setDate(date.getDate() + days);
+	const pad = (value: number) => String(value).padStart(2, "0");
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 const NOTICES = [
 	{
 		id: "1",
 		subject: "Wywiadówka",
 		content: "Pełna treść ogłoszenia o wywiadówce.".repeat(20),
-		startDate: "2026-10-01",
-		endDate: "2026-10-31",
+		startDate: dateOffset(-5),
+		endDate: dateOffset(30),
 		creationDate: "",
 		wasRead: false,
 		addedById: null,
@@ -38,8 +46,8 @@ const NOTICES = [
 		id: "2",
 		subject: "Archiwalne ogłoszenie",
 		content: "To ogłoszenie już nie obowiązuje.",
-		startDate: "2025-09-01",
-		endDate: "2025-09-30",
+		startDate: dateOffset(-60),
+		endDate: dateOffset(-30),
 		creationDate: "",
 		wasRead: true,
 		addedById: null,

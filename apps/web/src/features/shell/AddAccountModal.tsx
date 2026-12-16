@@ -65,9 +65,8 @@ export function AddAccountModal({ open, onClose }: { open: boolean; onClose: () 
 					</div>
 					<Button type="submit" disabled={busy}>
 						{busy ? (
-							<span className="flex items-center justify-center">
-								<Loader />
-							</span>
+							// Our CRS dot-ring loader, white, scaled to the button.
+							<Loader dotColor="white" size={1.25} />
 						) : (
 							"Dodaj"
 						)}

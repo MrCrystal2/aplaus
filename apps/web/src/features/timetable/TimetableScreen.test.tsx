@@ -3,7 +3,7 @@
  * (apiFetch) is mocked — the only boundary a component test mocks.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiFetchMock = vi.hoisted(() => vi.fn());
@@ -114,6 +114,28 @@ const FREE_DAYS_FIXTURE = {
 		{ id: "1", date: "2026-11-01", name: "Wszystkich Świętych" },
 		{ id: "2", date: "2026-12-25", name: "Boże Narodzenie" },
 	],
+};
+
+/** One terminarz entry: a sprawdzian on Monday's first period (Matematyka). */
+const HOMEWORK_FIXTURE = {
+	homeWorks: [
+		{
+			id: 900,
+			content: "rozdział 5, zadania 1-10",
+			date: "2026-10-12",
+			addDate: "2026-10-10",
+			lessonNo: "1",
+			timeFrom: "08:00",
+			timeTo: "08:45",
+			categoryId: 1,
+			categoryName: "Sprawdzian",
+			createdById: 55,
+			createdByName: "Anna Kowalska",
+			subjectId: 12,
+			subjectName: "Matematyka",
+		},
+	],
+	assignments: [],
 };
 
 /** Month calendar shows only kartkówki (green) and sprawdziany (red). */
@@ -237,7 +259,7 @@ function renderTimetable() {
 		<QueryClientProvider client={client}>
 			<RouterProvider>
 				{/* The week/month arrows live in the shell TopBar on /timetable. */}
-				<TopBar account={null} logout={() => {}} onSwitchAccount={() => {}} />
+				<TopBar onSwitchAccount={() => {}} logout={() => {}} />
 				<TimetableScreen />
 			</RouterProvider>
 		</QueryClientProvider>,
@@ -261,6 +283,7 @@ describe("TimetableScreen", () => {
 			if (path.startsWith("/api/timetable")) return TIMETABLE_FIXTURE;
 			if (path.startsWith("/api/calendar/free-days")) return FREE_DAYS_FIXTURE;
 			if (path.startsWith("/api/grades")) return GRADES_FIXTURE;
+			if (path.startsWith("/api/homework")) return HOMEWORK_FIXTURE;
 			throw new Error(`unexpected path ${path}`);
 		});
 	});
@@ -307,6 +330,48 @@ describe("TimetableScreen", () => {
 		await waitFor(() => expect(screen.getByTestId("free-days-card")).toBeTruthy());
 		expect(screen.getByText("Wszystkich Świętych")).toBeTruthy();
 		expect(screen.getByText("Boże Narodzenie")).toBeTruthy();
+	});
+
+	it("splits a lesson with events: gray pane names the type, no period number", async () => {
+		renderTimetable();
+		await openDay("Poniedziałek 12.10");
+		await waitFor(() => expect(screen.getByTestId("lesson-events-pane")).toBeTruthy());
+
+		const pane = screen.getByTestId("lesson-events-pane");
+		// The pane names the event type, not just the content.
+		expect(pane.textContent).toContain("Sprawdzian");
+		expect(pane.textContent).toContain("rozdział 5");
+
+		// The split lesson drops its period number badge…
+		const row = screen.getByText("Matematyka").closest("[data-flag]");
+		expect(row?.querySelector(".rounded-full")).toBeNull();
+		// …and the pane is a sibling block inside the same row (the split).
+		expect(row?.contains(pane)).toBe(true);
+	});
+
+	it("opens the event sheet with full details when the event row is tapped", async () => {
+		renderTimetable();
+		await openDay("Poniedziałek 12.10");
+		await waitFor(() => expect(screen.getByTestId("lesson-events-pane")).toBeTruthy());
+		fireEvent.click(screen.getByText("Sprawdzian"));
+		const dialog = await waitFor(() => screen.getByRole("dialog", { name: "Sprawdzian" }));
+		// The sheet carries what the strip leaves out: teacher, time, full content.
+		expect(dialog.textContent).toContain("Anna Kowalska");
+		expect(dialog.textContent).toContain("08:00");
+		expect(dialog.textContent).toContain("rozdział 5, zadania 1-10");
+		// The subject links to the subject's grades view.
+		fireEvent.click(within(dialog).getByText("Matematyka"));
+		await waitFor(() => expect(window.location.pathname).toBe("/grades/subject/12"));
+		fireEvent.click(screen.getByText("Zamknij"));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	it("keeps the period number on lessons without events", async () => {
+		renderTimetable();
+		await openDay("Wtorek 13.10");
+		await waitFor(() => expect(screen.getByText("Biologia")).toBeTruthy());
+		const row = screen.getByText("Biologia").closest("[data-flag]");
+		expect(row?.querySelector(".rounded-full")?.textContent).toBe("3");
 	});
 
 	it("opens the lesson detail overlay on tap", async () => {

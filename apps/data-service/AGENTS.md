@@ -34,6 +34,10 @@ src/
 - `POST /api/accounts/switch` - device-token + `{accountId}` -> moves the proxy context to that account
 - `POST /api/accounts/refresh` - device-token + `{login, password}` -> silent renewal: re-login, jar swap in KV; rate limited; ownership-checked
 - `GET /api/grades` - device-token -> normalized grades + categories + comments
+- `GET /api/feed?accounts=<id,id>` - device-token -> chronological news (grades, notices,
+  notes, schedule entries, assignments) across the device's accounts, newest first;
+  `accounts` narrows the set (unknown ids ignored); per-account status "expired" when
+  its jar died
 - `GET /api/timetable?weekStart=YYYY-MM-DD` - device-token -> week grid + next/prev weekStart
 - `GET /api/calendar/free-days` - device-token -> calendars + class free days
 - `GET /api/homework` - device-token -> schedule homework entries + assignments

@@ -3,6 +3,8 @@ import { useState } from "react";
 import { DetailOverlay } from "@/components/DetailOverlay";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useGrades } from "@/features/grades/queries";
+import { useHomework } from "@/features/homework/queries";
 import { useRoute } from "@/lib/router";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { DayView } from "./DayView";
@@ -10,6 +12,7 @@ import { MonthView } from "./MonthView";
 import { useTimetableNav } from "./nav-store";
 import { useClassFreeDays, useTimetable } from "./queries";
 import { useTimetableView } from "./view-store";
+import { lessonExamsOf } from "./vm";
 
 export function TimetableScreen() {
 	const isDesktop = useMediaQuery("(min-width: 768px)");
@@ -25,6 +28,11 @@ export function TimetableScreen() {
 	const timetable = useTimetable(weekStart);
 	const { data: freeDaysData } = useClassFreeDays();
 	const freeDays = freeDaysData?.freeDays ?? [];
+	// Exams and schedule entries (terminarz) come from the grades and homework
+	// caches — the same sources the dashboard and month view already use.
+	const grades = useGrades();
+	const homework = useHomework();
+	const homeWorks = homework.data?.homeWorks ?? [];
 
 	if (activeView === "day" && timetable.isError) {
 		return (
@@ -42,6 +50,8 @@ export function TimetableScreen() {
 					timetable={timetable}
 					freeDays={freeDays}
 					onLesson={setDetail}
+					grades={grades.data}
+					homeWorks={homeWorks}
 				/>
 			) : (
 				<MonthView
@@ -54,6 +64,7 @@ export function TimetableScreen() {
 			{detail && (
 				<LessonSheet
 					lesson={detail}
+					exams={lessonExamsOf(grades.data, homeWorks, detail)}
 					onClose={() => setDetail(null)}
 					onSubjectGrades={() => {
 						const id = detail.subjectId;
@@ -67,10 +78,12 @@ export function TimetableScreen() {
 
 function LessonSheet({
 	lesson,
+	exams,
 	onClose,
 	onSubjectGrades,
 }: {
 	lesson: TimetableLesson;
+	exams: { kind: "quiz" | "test"; label: string }[];
 	onClose: () => void;
 	onSubjectGrades: () => void;
 }) {
@@ -121,6 +134,18 @@ function LessonSheet({
 				<dt className="text-muted-foreground">Data</dt>
 				<dd>{lesson.dateFrom.slice(0, 10)}</dd>
 			</dl>
+			{exams.length > 0 && (
+				<div className="mt-4">
+					<p className="mb-1 text-xs text-muted-foreground">Sprawdziany i kartkówki</p>
+					<div className="flex flex-wrap gap-2">
+						{exams.map((exam) => (
+							<Badge key={exam.kind} variant={exam.kind === "test" ? "destructive" : "secondary"}>
+								{exam.label}
+							</Badge>
+						))}
+					</div>
+				</div>
+			)}
 			{(lesson.isCanceled || lesson.isSubstitutionClass || lesson.substitutionNote) && (
 				<div className="mt-4 flex flex-wrap gap-2">
 					{lesson.isCanceled && <Badge variant="secondary">Odwołana</Badge>}

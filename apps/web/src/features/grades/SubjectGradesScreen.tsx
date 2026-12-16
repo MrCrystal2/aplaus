@@ -1,13 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { ViewLoader } from "@/components/ViewLoader";
 import { GradeDetailSheet } from "./GradeDetailSheet";
+import { consumeGradeOpen } from "./grade-open-store";
 import { useGrades } from "./queries";
 import { computeOverallStats, computeSemesterStats } from "./stats";
 
 /**
  * One subject's grades as a full page (reached from the lesson detail or a
  * grade drawer): header stats + list; tapping a grade opens the detail sheet.
+ * A pending request from the feed (grade-open-store) auto-opens that grade.
  */
 export function SubjectGradesScreen({ subjectId }: { subjectId: string }) {
 	const { data, isLoading, isError } = useGrades();
@@ -18,6 +20,15 @@ export function SubjectGradesScreen({ subjectId }: { subjectId: string }) {
 	);
 	const overall = useMemo(() => computeOverallStats(grades), [grades]);
 	const perSemester = useMemo(() => computeSemesterStats(grades), [grades]);
+
+	// The feed hands over a grade id right before navigating here: open its
+	// sheet as soon as the grades are on screen.
+	useEffect(() => {
+		const requested = consumeGradeOpen();
+		if (requested === null) return;
+		const grade = grades.find((g) => g.id === requested);
+		if (grade) setDetail(grade);
+	}, [grades]);
 
 	if (isLoading) return <ViewLoader />;
 	if (isError) {

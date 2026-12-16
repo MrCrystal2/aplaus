@@ -3,7 +3,11 @@ import { type Context, Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { requireDevice } from "../middleware/device-auth";
 import { rateLimiter } from "../middleware/rate-limiter";
-import { LoginRequestSchema, SwitchAccountRequestSchema } from "../schemas/auth";
+import {
+	LoginRequestSchema,
+	RefreshAccountSchema,
+	SwitchAccountRequestSchema,
+} from "../schemas/auth";
 import * as authService from "../services/auth-service";
 import type { Result } from "../types/result";
 
@@ -50,13 +54,13 @@ api.post(
 	"/accounts/refresh",
 	rateLimiter("RATE_LIMIT_AUTH", { windowSeconds: 60 }),
 	requireDevice,
-	zValidator("json", LoginRequestSchema),
+	zValidator("json", RefreshAccountSchema),
 	async (c) => {
 		const deviceToken = c.get("deviceToken");
-		const { login, password } = c.req.valid("json");
+		const { login, password, switchActive } = c.req.valid("json");
 		return resultToResponse(
 			c,
-			await authService.refreshAccount(c.env, { login, password }, deviceToken),
+			await authService.refreshAccount(c.env, { login, password }, deviceToken, { switchActive }),
 		);
 	},
 );

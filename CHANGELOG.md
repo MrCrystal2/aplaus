@@ -1,3 +1,11 @@
+# [1.6.0](https://github.com/MrCrystal2/aplaus/compare/v1.5.0...v1.6.0) (2026-12-16)
+
+
+### Features
+
+* terminarz na lekcjach planu, aktualnosci multi-account z lazy loadingiem ([fdbe375](https://github.com/MrCrystal2/aplaus/commit/fdbe375775dda0e141891f3802e4baf5bfee45ef)), closes [#30](https://github.com/MrCrystal2/aplaus/issues/30) [#31](https://github.com/MrCrystal2/aplaus/issues/31)
+* **web:** pull-to-refresh z ruchem tresci, strzalka wstecz w bottom barze, Tabler Icons ([a9c5180](https://github.com/MrCrystal2/aplaus/commit/a9c5180a37e249ee9f38f96b172e2d58a2bed347))
+
 # [1.5.0](https://github.com/CrystalPlatforms/aplaus/compare/v1.4.2...v1.5.0) (2026-10-23)
 
 
